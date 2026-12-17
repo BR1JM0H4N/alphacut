@@ -115,9 +115,9 @@ fun EditorScreen(vm: AppViewModel, snack: SnackbarHostState, onExport: () -> Uni
                 error = vm.previewError,
                 aspect = v.width.toFloat() / v.height
             )
-            Timeline(v, vm.position) { vm.setPosition(it) }
+            Timeline(v, vm.position) { vm.updatePosition(it) }
             ViewControls(vm)
-            RefineCard(vm.params) { vm.setParams(it) }
+            RefineCard(vm.params) { vm.updateParams(it) }
             OutputCard(vm, v)
             Spacer(Modifier.height(88.dp))
         }
@@ -220,7 +220,7 @@ private fun ViewControls(vm: AppViewModel) {
             items.forEachIndexed { i, o ->
                 SegmentedButton(
                     selected = vm.previewView == o,
-                    onClick = { vm.setPreviewView(o) },
+                    onClick = { vm.updatePreviewView(o) },
                     shape = SegmentedButtonDefaults.itemShape(i, items.size)
                 ) { Text(o.label, maxLines = 1) }
             }
@@ -230,7 +230,7 @@ private fun ViewControls(vm: AppViewModel) {
                 PreviewBg.entries.forEach { b ->
                     FilterChip(
                         selected = vm.previewBg == b,
-                        onClick = { vm.setPreviewBg(b) },
+                        onClick = { vm.updatePreviewBg(b) },
                         label = { Text(b.label) }
                     )
                 }
@@ -301,7 +301,7 @@ private fun OutputCard(vm: AppViewModel, v: VideoInfo) {
                 items.forEachIndexed { i, o ->
                     SegmentedButton(
                         selected = vm.outputMode == o,
-                        onClick = { vm.setOutputMode(o) },
+                        onClick = { vm.updateOutputMode(o) },
                         shape = SegmentedButtonDefaults.itemShape(i, items.size),
                         icon = {}
                     ) { Text(o.label, maxLines = 1) }
@@ -315,7 +315,7 @@ private fun OutputCard(vm: AppViewModel, v: VideoInfo) {
                 items.forEachIndexed { i, o ->
                     SegmentedButton(
                         selected = vm.sizeOption == o,
-                        onClick = { vm.setSizeOption(o) },
+                        onClick = { vm.updateSizeOption(o) },
                         shape = SegmentedButtonDefaults.itemShape(i, items.size),
                         icon = {}
                     ) { Text(o.label, maxLines = 1) }

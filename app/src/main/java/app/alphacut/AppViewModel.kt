@@ -110,12 +110,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         currentFrame = null
     }
 
-    fun setPosition(f: Float) { position = f; requestFrame() }
-    fun setParams(p: RefineParams) { params = p; requestRender() }
-    fun setPreviewView(v: PreviewView) { previewView = v; requestRender(0) }
-    fun setPreviewBg(b: PreviewBg) { previewBg = b; requestRender(0) }
-    fun setOutputMode(m: OutputMode) { outputMode = m }
-    fun setSizeOption(s: SizeOption) { sizeOption = s }
+    fun updatePosition(f: Float) { position = f; requestFrame() }
+    fun updateParams(p: RefineParams) { params = p; requestRender() }
+    fun updatePreviewView(v: PreviewView) { previewView = v; requestRender(0) }
+    fun updatePreviewBg(b: PreviewBg) { previewBg = b; requestRender(0) }
+    fun updateOutputMode(m: OutputMode) { outputMode = m }
+    fun updateSizeOption(s: SizeOption) { sizeOption = s }
 
     private fun requestFrame(delayMs: Long = 150) {
         val v = video ?: return
