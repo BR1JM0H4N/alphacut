@@ -145,7 +145,7 @@ private fun ExportDialog(state: ExportState.Running, onCancel: () -> Unit) {
                 } else {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
-                Text("Frame ${state.frame} of ~${state.total}")
+                Text(if (state.phase.isNotEmpty()) state.phase else "Frame ${state.frame} of ~${state.total}")
                 Text(
                     "${state.elapsedMs / 1000} s elapsed. Keep the app open until it finishes.",
                     style = MaterialTheme.typography.bodySmall,
@@ -185,6 +185,16 @@ private fun ResultDialog(v: Viewing, onClose: () -> Unit, onShare: () -> Unit, o
                     append(" · saved in Movies/AlphaCut")
                 }
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (v.note != null) {
+                    Text(v.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+                if (v.file.extension.equals("webm", true)) {
+                    Text(
+                        "This player shows the colour layer only. The transparency shows in Chrome, OBS and ffmpeg-based tools.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
                 AndroidView(
                     factory = { c ->

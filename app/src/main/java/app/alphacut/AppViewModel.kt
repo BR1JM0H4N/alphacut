@@ -40,6 +40,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var sizeOption by mutableStateOf(SizeOption.ORIGINAL)
         private set
+    var includeAudio by mutableStateOf(true)
+        private set
     var previewView by mutableStateOf(PreviewView.CUTOUT)
         private set
     var previewBg by mutableStateOf(PreviewBg.CHECKER)
@@ -76,7 +78,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun loadRecent() {
         viewModelScope.launch(Dispatchers.IO) {
-            val list = outputDir().listFiles { f -> f.isFile && f.extension.equals("mp4", true) }
+            val list = outputDir().listFiles { f -> f.isFile && (f.extension.equals("mp4", true) || f.extension.equals("webm", true)) }
                 ?.sortedByDescending { it.lastModified() } ?: emptyList()
             withContext(Dispatchers.Main) { recent = list }
         }
@@ -116,6 +118,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun updatePreviewBg(b: PreviewBg) { previewBg = b; requestRender(0) }
     fun updateOutputMode(m: OutputMode) { outputMode = m }
     fun updateSizeOption(s: SizeOption) { sizeOption = s }
+    fun updateIncludeAudio(b: Boolean) { includeAudio = b }
 
     private fun requestFrame(delayMs: Long = 150) {
         val v = video ?: return
@@ -168,14 +171,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val mode = outputMode
         val size = sizeOption
         val p = params
+        val audio = includeAudio
+        var phase = ""
         export = ExportState.Running(0, (v.durationUs / 1_000_000.0 * v.fps).toInt(), 0)
         exportJob = viewModelScope.launch(Dispatchers.Default) {
             val t0 = System.currentTimeMillis()
             try {
-                val f = VideoExporter.export(app, v, mode, size, p) { fr, total, el ->
-                    export = ExportState.Running(fr, total, el)
-                }
-                viewing = Viewing(f, (System.currentTimeMillis() - t0) / 1000.0)
+                val r = VideoExporter.export(
+                    app, v, mode, size, p, audio,
+                    onPhase = { ph ->
+                        phase = ph
+                        val cur = export
+                        if (cur is ExportState.Running) export = cur.copy(phase = ph)
+                    },
+                    onProgress = { fr, total, el -> export = ExportState.Running(fr, total, el, phase) }
+                )
+                viewing = Viewing(r.file, (System.currentTimeMillis() - t0) / 1000.0, r.note)
                 export = ExportState.Idle
                 loadRecent()
             } catch (e: CancellationException) {

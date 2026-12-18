@@ -29,12 +29,14 @@ fun outputDims(info: VideoInfo, size: SizeOption, mode: OutputMode): Pair<Int, I
     return (if (mode == OutputMode.PACKED) w * 2 else w) to h
 }
 
+fun mimeFor(f: File) = if (f.extension.equals("webm", true)) "video/webm" else "video/mp4"
+
 private fun uriFor(ctx: Context, f: File) =
     FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", f)
 
 fun shareFile(ctx: Context, f: File) {
     val i = Intent(Intent.ACTION_SEND).apply {
-        type = "video/mp4"
+        type = mimeFor(f)
         putExtra(Intent.EXTRA_STREAM, uriFor(ctx, f))
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
@@ -43,7 +45,7 @@ fun shareFile(ctx: Context, f: File) {
 
 fun openFile(ctx: Context, f: File) {
     val i = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(uriFor(ctx, f), "video/mp4")
+        setDataAndType(uriFor(ctx, f), mimeFor(f))
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     ctx.startActivity(Intent.createChooser(i, "Open with"))

@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +45,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -64,6 +67,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.alphacut.AppViewModel
@@ -101,31 +105,49 @@ fun EditorScreen(vm: AppViewModel, snack: SnackbarHostState, onExport: () -> Uni
         },
         snackbarHost = { SnackbarHost(snack) }
     ) { pad ->
-        Column(
-            Modifier
-                .padding(pad)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            PreviewPane(
-                bitmap = vm.previewBitmap,
-                loading = vm.previewLoading,
-                error = vm.previewError,
-                aspect = v.width.toFloat() / v.height
-            )
-            Timeline(v, vm.position) { vm.updatePosition(it) }
-            ViewControls(vm)
-            RefineCard(vm.params) { vm.updateParams(it) }
-            OutputCard(vm, v)
-            Spacer(Modifier.height(88.dp))
+        BoxWithConstraints(Modifier.padding(pad).fillMaxSize()) {
+            val previewMax = maxHeight * 0.32f
+            Column(Modifier.fillMaxSize()) {
+                // Pinned: stays visible while the controls below scroll
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    PreviewPane(
+                        bitmap = vm.previewBitmap,
+                        loading = vm.previewLoading,
+                        error = vm.previewError,
+                        aspect = v.width.toFloat() / v.height,
+                        maxH = previewMax
+                    )
+                    Timeline(v, vm.position) { vm.updatePosition(it) }
+                    ViewSwitch(vm)
+                    Spacer(Modifier.height(4.dp))
+                }
+                HorizontalDivider()
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    if (vm.previewView == PreviewView.CUTOUT) BgChips(vm)
+                    RefineCard(vm.params) { vm.updateParams(it) }
+                    OutputCard(vm, v)
+                    Spacer(Modifier.height(88.dp))
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PreviewPane(bitmap: Bitmap?, loading: Boolean, error: String?, aspect: Float) {
+private fun PreviewPane(bitmap: Bitmap?, loading: Boolean, error: String?, aspect: Float, maxH: Dp) {
     val cs = MaterialTheme.colorScheme
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -139,9 +161,9 @@ private fun PreviewPane(bitmap: Bitmap?, loading: Boolean, error: String?, aspec
         scale = ns
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val h = minOf(440.dp, maxWidth / aspect.coerceIn(0.4f, 2.5f))
+            val h = maxOf(160.dp, minOf(maxH, maxWidth / aspect.coerceIn(0.4f, 2.5f)))
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = cs.surfaceContainerHighest,
@@ -187,12 +209,6 @@ private fun PreviewPane(bitmap: Bitmap?, loading: Boolean, error: String?, aspec
                 }
             }
         }
-        Text(
-            "Pinch to zoom and inspect edges · double-tap to toggle zoom",
-            style = MaterialTheme.typography.labelSmall,
-            color = cs.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
     }
 }
 
@@ -213,28 +229,28 @@ private fun Timeline(v: VideoInfo, position: Float, onChange: (Float) -> Unit) {
 }
 
 @Composable
-private fun ViewControls(vm: AppViewModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            val items = PreviewView.entries
-            items.forEachIndexed { i, o ->
-                SegmentedButton(
-                    selected = vm.previewView == o,
-                    onClick = { vm.updatePreviewView(o) },
-                    shape = SegmentedButtonDefaults.itemShape(i, items.size)
-                ) { Text(o.label, maxLines = 1) }
-            }
+private fun ViewSwitch(vm: AppViewModel) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        val items = PreviewView.entries
+        items.forEachIndexed { i, o ->
+            SegmentedButton(
+                selected = vm.previewView == o,
+                onClick = { vm.updatePreviewView(o) },
+                shape = SegmentedButtonDefaults.itemShape(i, items.size)
+            ) { Text(o.label, maxLines = 1) }
         }
-        if (vm.previewView == PreviewView.CUTOUT) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PreviewBg.entries.forEach { b ->
-                    FilterChip(
-                        selected = vm.previewBg == b,
-                        onClick = { vm.updatePreviewBg(b) },
-                        label = { Text(b.label) }
-                    )
-                }
-            }
+    }
+}
+
+@Composable
+private fun BgChips(vm: AppViewModel) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PreviewBg.entries.forEach { b ->
+            FilterChip(
+                selected = vm.previewBg == b,
+                onClick = { vm.updatePreviewBg(b) },
+                label = { Text("${b.label} background") }
+            )
         }
     }
 }
@@ -250,6 +266,11 @@ private fun RefineCard(p: RefineParams, onChange: (RefineParams) -> Unit) {
                 Text("Refine edges", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 TextButton(onClick = { onChange(RefineParams()) }) { Text("Reset") }
             }
+            Text(
+                "Tip: pinch the preview to zoom in on edges, double-tap to toggle zoom.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AssistChip(onClick = { onChange(RefineParams(0.9f, 0.25f, 0f, 0.1f, 0.3f)) }, label = { Text("Sharp") })
                 AssistChip(onClick = { onChange(RefineParams()) }, label = { Text("Balanced") })
@@ -308,6 +329,19 @@ private fun OutputCard(vm: AppViewModel, v: VideoInfo) {
                 }
             }
             Text(vm.outputMode.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (vm.outputMode != OutputMode.MATTE) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Include sound", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            if (vm.outputMode == OutputMode.WEBM) "Converted to Opus for WebM" else "Copied from the original, no quality loss",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = vm.includeAudio, onCheckedChange = { vm.updateIncludeAudio(it) })
+                }
+            }
 
             Text("Size (longest side, px)", style = MaterialTheme.typography.titleSmall)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -322,7 +356,7 @@ private fun OutputCard(vm: AppViewModel, v: VideoInfo) {
                 }
             }
             Text(
-                "Output: $ow × $oh · H.264 MP4. Smaller sizes export faster.",
+                "Output: $ow × $oh · ${if (vm.outputMode == OutputMode.WEBM) "VP8 WebM" else "H.264 MP4"}. Smaller sizes export faster.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -3,10 +3,11 @@ package app.alphacut
 import android.net.Uri
 import java.io.File
 
-enum class OutputMode(val label: String, val hint: String, val prefix: String) {
-    MATTE("Matte", "Black & white alpha video. White is the subject.", "matte"),
-    GREEN("Green screen", "Subject over pure green, ready for chroma keying.", "green"),
-    PACKED("Packed", "Original on the left, matte on the right, in one file.", "packed")
+enum class OutputMode(val label: String, val hint: String, val prefix: String, val ext: String) {
+    MATTE("Matte", "Black & white alpha video (MP4, no sound). White is the subject.", "matte", "mp4"),
+    GREEN("Green", "Subject over pure green, with sound. Ready for chroma keying.", "green", "mp4"),
+    PACKED("Packed", "Original on the left, matte on the right, with sound.", "packed", "mp4"),
+    WEBM("WebM", "Transparent VP8 WebM with sound. Plays in Chrome, OBS and ffmpeg tools. Slower to export.", "alpha", "webm")
 }
 
 enum class SizeOption(val label: String, val maxSide: Int) {
@@ -42,8 +43,10 @@ data class VideoInfo(
 
 sealed interface ExportState {
     data object Idle : ExportState
-    data class Running(val frame: Int, val total: Int, val elapsedMs: Long) : ExportState
+    data class Running(val frame: Int, val total: Int, val elapsedMs: Long, val phase: String = "") : ExportState
     data class Failed(val message: String) : ExportState
 }
 
-data class Viewing(val file: File, val seconds: Double?)
+data class Viewing(val file: File, val seconds: Double?, val note: String? = null)
+
+data class ExportResult(val file: File, val note: String?)
